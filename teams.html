@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>团队管理 - 日报系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div class="min-h-screen flex flex-col">
+        <!-- 顶部导航 -->
+        <header class="bg-white shadow-sm py-4 px-8">
+            <div class="container mx-auto flex justify-between items-center">
+                <div class="flex items-center">
+                    <a href="dashboard-admin.html" class="text-2xl font-bold text-gray-800"><i class="fas fa-chart-line mr-2 text-blue-600"></i>日报系统</a>
+                    <span class="ml-4 text-gray-500">/ 团队管理</span>
+                </div>
+                <div class="flex items-center">
+                    <a href="dashboard-admin.html" class="text-gray-700 hover:text-blue-600 mr-6"><i class="fas fa-home mr-1"></i> 返回首页</a>
+                    <div id="userMenu" class="flex items-center">
+                        <!-- 动态加载用户信息 -->
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-1 container mx-auto px-4 py-8">
+            <div class="mb-8">
+                <h1 class="text-3xl font-bold text-gray-800">团队管理</h1>
+                <p class="text-gray-600">创建和管理团队，分配团队成员</p>
+            </div>
+
+            <!-- 功能提示 -->
+            <div class="card p-8 text-center">
+                <i class="fas fa-users text-6xl text-blue-500 mb-6"></i>
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">团队管理功能开发中</h2>
+                <p class="text-gray-600 mb-6">团队管理功能正在积极开发中，即将推出！</p>
+                <p class="text-gray-500 text-sm">当前版本，请直接在 Supabase 控制台中管理 teams 表数据。</p>
+                <div class="mt-8 p-4 bg-blue-50 rounded-lg">
+                    <p class="text-blue-800 font-medium">临时解决方案：</p>
+                    <ol class="text-left text-blue-700 mt-2 list-decimal pl-5 space-y-1">
+                        <li>登录 Supabase 控制台，进入 Table Editor</li>
+                        <li>找到 teams 表，添加新团队</li>
+                        <li>在 profiles 表中为用户分配 team_id</li>
+                    </ol>
+                </div>
+            </div>
+        </main>
+
+        <footer class="bg-white border-t py-6 text-center text-gray-600 text-sm">
+            <p>© 2026 多人在线日报系统 • 数据安全存储在云端 • 支持多团队协同</p>
+        </footer>
+    </div>
+
+    <script>
+        // Supabase 配置
+        const SUPABASE_URL = ''; // 请替换为你的 Supabase URL
+        const SUPABASE_ANON_KEY = ''; // 请替换为你的 Supabase Anon Key
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // 检查登录状态
+        supabase.auth.getSession().then(({ data: { session } }) => {
+            if (!session) {
+                window.location.href = 'index.html';
+                return;
+            }
+            // 加载用户信息
+            const userMenu = document.getElementById('userMenu');
+            if (session.user.email) {
+                userMenu.innerHTML = `
+                    <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(session.user.email)}&background=4f46e5&color=fff" 
+                         class="w-8 h-8 rounded-full mr-2">
+                    <span class="font-medium">${session.user.email}</span>
+                `;
+            }
+        });
+    </script>
+</body>
+</html>

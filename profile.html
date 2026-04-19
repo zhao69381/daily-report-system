@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人资料 - 日报系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .profile-card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+        }
+        .input-field {
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 12px 16px;
+            transition: all 0.3s;
+        }
+        .input-field:focus {
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+            outline: none;
+        }
+        .btn-save {
+            background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            transition: opacity 0.3s;
+        }
+        .btn-save:hover {
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div class="min-h-screen flex flex-col">
+        <!-- 顶部导航 -->
+        <header class="bg-white shadow-sm py-4 px-8">
+            <div class="container mx-auto flex justify-between items-center">
+                <div class="flex items-center">
+                    <a href="dashboard.html" class="text-2xl font-bold text-gray-800"><i class="fas fa-chart-line mr-2 text-blue-600"></i>日报系统</a>
+                    <span class="ml-4 text-gray-500">/ 个人资料</span>
+                </div>
+                <div class="flex items-center">
+                    <a href="dashboard.html" class="text-gray-700 hover:text-blue-600 mr-6"><i class="fas fa-home mr-1"></i> 返回首页</a>
+                    <div id="userMenu" class="flex items-center">
+                        <!-- 动态加载用户信息 -->
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-1 container mx-auto px-4 py-8 max-w-4xl">
+            <div class="mb-8">
+                <h1 class="text-3xl font-bold text-gray-800">个人资料</h1>
+                <p class="text-gray-600">管理您的账户信息和偏好设置</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- 左侧信息 -->
+                <div class="lg:col-span-2">
+                    <div class="profile-card p-8">
+                        <h2 class="text-xl font-bold text-gray-800 mb-6">基本信息</h2>
+                        <form id="profileForm" class="space-y-6">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-gray-800 font-medium mb-2">姓名</label>
+                                    <input type="text" id="fullName" name="full_name" class="input-field w-full" placeholder="请输入您的姓名">
+                                </div>
+                                <div>
+                                    <label class="block text-gray-800 font-medium mb-2">邮箱</label>
+                                    <input type="email" id="email" disabled class="input-field w-full bg-gray-50">
+                                    <p class="text-sm text-gray-500 mt-1">邮箱不可更改</p>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-gray-800 font-medium mb-2">所属团队</label>
+                                <select id="teamId" name="team_id" class="input-field w-full">
+                                    <option value="">未分配团队</option>
+                                </select>
+                                <p class="text-sm text-gray-500 mt-1">请联系管理员更改团队</p>
+                            </div>
+                            <div>
+                                <label class="block text-gray-800 font-medium mb-2">角色</label>
+                                <input type="text" id="role" disabled class="input-field w-full bg-gray-50">
+                                <p class="text-sm text-gray-500 mt-1">角色权限由管理员分配</p>
+                            </div>
+                            <div class="pt-6 border-t">
+                                <button type="submit" class="btn-save px-10">保存更改</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- 账户安全 -->
+                    <div class="profile-card p-8 mt-8">
+                        <h2 class="text-xl font-bold text-gray-800 mb-6">账户安全</h2>
+                        <div class="space-y-6">
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <p class="font-medium text-gray-800">密码</p>
+                                    <p class="text-sm text-gray-500">定期更改密码以确保账户安全</p>
+                                </div>
+                                <button id="changePasswordBtn" class="btn-save px-6 py-2">更改密码</button>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <p class="font-medium text-gray-800">登录记录</p>
+                                    <p class="text-sm text-gray-500">查看最近的登录活动</p>
+                                </div>
+                                <button id="viewLogsBtn" class="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">查看</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右侧统计 -->
+                <div class="space-y-8">
+                    <!-- 头像 -->
+                    <div class="profile-card p-6 text-center">
+                        <div class="relative inline-block">
+                            <img id="avatarImg" src="https://ui-avatars.com/api/?name=员工&size=120&background=4f46e5&color=fff" 
+                                 class="w-32 h-32 rounded-full mx-auto">
+                            <button id="changeAvatarBtn" class="absolute bottom-2 right-2 bg-blue-600 text-white p-2 rounded-full hover:bg-blue-700">
+                                <i class="fas fa-camera"></i>
+                            </button>
+                        </div>
+                        <h3 class="font-bold text-gray-800 mt-4" id="displayName">加载中...</h3>
+                        <p class="text-gray-600 text-sm" id="displayRole">员工</p>
+                    </div>
+
+                    <!-- 统计 -->
+                    <div class="profile-card p-6">
+                        <h3 class="font-bold text-gray-800 mb-4">填报统计</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <p class="text-sm text-gray-600">本月填报次数</p>
+                                <p class="text-2xl font-bold text-blue-600" id="monthlyReportCount">0</p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-600">累计填报次数</p>
+                                <p class="text-2xl font-bold text-green-600" id="totalReportCount">0</p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-600">本月积分</p>
+                                <p class="text-2xl font-bold text-purple-600" id="monthlyPoints">0</p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-600">平均每日咨询</p>
+                                <p class="text-2xl font-bold text-orange-600" id="avgConsultation">0</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 系统信息 -->
+                    <div class="profile-card p-6">
+                        <h3 class="font-bold text-gray-800 mb-4">系统信息</h3>
+                        <div class="space-y-3 text-sm">
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">账户创建</span>
+                                <span class="text-gray-800" id="createdAt">-</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">最后更新</span>
+                                <span class="text-gray-800" id="updatedAt">-</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">上次登录</span>
+                                <span class="text-gray-800" id="lastLogin">-</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <footer class="bg-white border-t py-6 text-center text-gray-600 text-sm">
+            <p>© 2026 多人在线日报系统 • 数据安全存储在云端 • 支持多团队协同</p>
+        </footer>
+    </div>
+
+    <!-- 更改密码模态框 -->
+    <div id="passwordModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+        <div class="bg-white rounded-2xl p-8 max-w-md w-full mx-4">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-gray-800">更改密码</h3>
+                <button id="closePassword" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times text-2xl"></i>
+                </button>
+            </div>
+            <form id="passwordForm" class="space-y-6">
+                <div>
+                    <label class="block text-gray-800 font-medium mb-2">当前密码</label>
+                    <input type="password" id="currentPassword" class="input-field w-full" required>
+                </div>
+                <div>
+                    <label class="block text-gray-800 font-medium mb-2">新密码</label>
+                    <input type="password" id="newPassword" class="input-field w-full" required minlength="6">
+                    <p class="text-sm text-gray-500 mt-1">至少6个字符</p>
+                </div>
+                <div>
+                    <label class="block text-gray-800 font-medium mb-2">确认新密码</label>
+                    <input type="password" id="confirmPassword" class="input-field w-full" required>
+                </div>
+                <div class="pt-4">
+                    <button type="submit" class="btn-save w-full">更新密码</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Supabase 配置
+        const SUPABASE_URL = ''; // 请替换为你的 Supabase URL
+        const SUPABASE_ANON_KEY = ''; // 请替换为你的 Supabase Anon Key
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // 页面加载
+        document.addEventListener('DOMContentLoaded', async () => {
+            const { data: { session } } = await supabase.auth.getSession();
+            if (!session) {
+                window.location.href = 'index.html';
+                return;
+            }
+            const userId = session.user.id;
+
+            // 加载用户信息
+            await loadUserProfile(userId);
+            await loadTeams();
+            await loadStatistics(userId);
+
+            // 绑定事件
+            document.getElementById('profileForm').addEventListener('submit', handleProfileUpdate);
+            document.getElementById('changePasswordBtn').addEventListener('click', () => {
+                document.getElementById('passwordModal').classList.remove('hidden');
+            });
+            document.getElementById('closePassword').addEventListener('click', () => {
+                document.getElementById('passwordModal').classList.add('hidden');
+            });
+            document.getElementById('passwordForm').addEventListener('submit', handlePasswordChange);
+            document.getElementById('changeAvatarBtn').addEventListener('click', () => {
+                alert('头像上传功能开发中');
+            });
+            document.getElementById('viewLogsBtn').addEventListener('click', () => {
+                alert('登录记录功能开发中');
+            });
+        });
+
+        // 加载用户资料
+        async function loadUserProfile(userId) {
+            const { data: profile } = await supabase
+                .from('profiles')
+                .select('*')
+                .eq('id', userId)
+                .single();
+
+            if (profile) {
+                document.getElementById('fullName').value = profile.full_name || '';
+                document.getElementById('email').value = profile.email;
+                document.getElementById('teamId').value = profile.team_id || '';
+                document.getElementById('role').value = profile.role || 'employee';
+                document.getElementById('displayName').textContent = profile.full_name || profile.email;
+                document.getElementById('displayRole').textContent = profile.role === 'admin' ? '管理员' : 
+                    profile.role === 'manager' ? '经理' : '员工';
+                document.getElementById('createdAt').textContent = new Date(profile.created_at).toLocaleDateString('zh-CN');
+                document.getElementById('updatedAt').textContent = new Date(profile.updated_at).toLocaleDateString('zh-CN');
+
+                // 生成头像
+                const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.full_name || profile.email)}&size=120&background=4f46e5&color=fff`;
+                document.getElementById('avatarImg').src = avatarUrl;
+            }
+
+            // 获取最后登录时间（从auth.users）
+            const { data: { user } } = await supabase.auth.getUser();
+            if (user && user.last_sign_in_at) {
+                document.getElementById('lastLogin').textContent = new Date(user.last_sign_in_at).toLocaleString('zh-CN');
+            }
+        }
+
+        // 加载团队列表
+        async function loadTeams() {
+            const { data: teams } = await supabase
+                .from('teams')
+                .select('id, name')
+                .order('name');
+            const select = document.getElementById('teamId');
+            // 保留第一个选项
+            while (select.options.length > 1) select.remove(1);
+            teams.forEach(team => {
+                const option = document.createElement('option');
+                option.value = team.id;
+                option.textContent = team.name;
+                select.appendChild(option);
+            });
+        }
+
+        // 加载统计信息
+        async function loadStatistics(userId) {
+            // 本月填报次数
+            const now = new Date();
+            const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
+            const { count: monthlyCount } = await supabase
+                .from('daily_reports')
+                .select('*', { count: 'exact', head: true })
+                .eq('user_id', userId)
+                .gte('report_date', startOfMonth);
+
+            // 累计填报次数
+            const { count: totalCount } = await supabase
+                .from('daily_reports')
+                .select('*', { count: 'exact', head: true })
+                .eq('user_id', userId);
+
+            // 本月积分总和
+            const { data: monthlyReports } = await supabase
+                .from('daily_reports')
+                .select('monthly_points, xianyu_consultation_count')
+                .eq('user_id', userId)
+                .gte('report_date', startOfMonth);
+
+            let monthlyPoints = 0;
+            let totalConsultation = 0;
+            if (monthlyReports) {
+                monthlyPoints = monthlyReports.reduce((sum, r) => sum + (r.monthly_points || 0), 0);
+                totalConsultation = monthlyReports.reduce((sum, r) => sum + (r.xianyu_consultation_count || 0), 0);
+            }
+            const avgConsultation = monthlyReports && monthlyReports.length > 0 ? 
+                (totalConsultation / monthlyReports.length).toFixed(1) : '0';
+
+            document.getElementById('monthlyReportCount').textContent = monthlyCount || 0;
+            document.getElementById('totalReportCount').textContent = totalCount || 0;
+            document.getElementById('monthlyPoints').textContent = monthlyPoints;
+            document.getElementById('avgConsultation').textContent = avgConsultation;
+        }
+
+        // 处理资料更新
+        async function handleProfileUpdate(e) {
+            e.preventDefault();
+            const { data: { session } } = await supabase.auth.getSession();
+            const userId = session.user.id;
+
+            const fullName = document.getElementById('fullName').value;
+            const teamId = document.getElementById('teamId').value || null;
+
+            const { error } = await supabase
+                .from('profiles')
+                .update({ full_name: fullName, team_id: teamId })
+                .eq('id', userId);
+
+            if (error) {
+                alert('更新失败：' + error.message);
+                return;
+            }
+
+            alert('个人资料更新成功！');
+            location.reload();
+        }
+
+        // 处理密码更改
+        async function handlePasswordChange(e) {
+            e.preventDefault();
+            const currentPassword = document.getElementById('currentPassword').value;
+            const newPassword = document.getElementById('newPassword').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+
+            if (newPassword !== confirmPassword) {
+                alert('新密码与确认密码不一致');
+                return;
+            }
+
+            // 使用Supabase的updateUser方法
+            const { error } = await supabase.auth.updateUser({
+                password: newPassword
+            });
+
+            if (error) {
+                alert('密码更改失败：' + error.message);
+                return;
+            }
+
+            alert('密码已成功更新！');
+            document.getElementById('passwordModal').classList.add('hidden');
+            document.getElementById('passwordForm').reset();
+        }
+    </script>
+</body>
+</html>

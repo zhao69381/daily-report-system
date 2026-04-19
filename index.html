@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多人在线日报系统 - 登录</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .glass {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .input-glass {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+        .input-glass::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+        .input-glass:focus {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.5);
+            box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+<body>
+    <div class="container mx-auto px-4">
+        <div class="glass p-10 max-w-md w-full shadow-2xl">
+            <div class="text-center mb-10">
+                <h1 class="text-4xl font-bold text-white mb-2">日报系统</h1>
+                <p class="text-white opacity-80">多人在线协同填写 • 数据可视化分析</p>
+            </div>
+            <form id="loginForm" class="space-y-6">
+                <div>
+                    <label class="block text-white font-medium mb-2" for="email">邮箱</label>
+                    <input type="email" id="email" required
+                        class="w-full px-4 py-3 rounded-lg input-glass focus:outline-none transition"
+                        placeholder="请输入公司邮箱">
+                </div>
+                <div>
+                    <label class="block text-white font-medium mb-2" for="password">密码</label>
+                    <input type="password" id="password" required
+                        class="w-full px-4 py-3 rounded-lg input-glass focus:outline-none transition"
+                        placeholder="请输入密码">
+                </div>
+                <div class="flex items-center justify-between">
+                    <label class="flex items-center">
+                        <input type="checkbox" id="remember" class="h-4 w-4 rounded">
+                        <span class="ml-2 text-white">记住我</span>
+                    </label>
+                    <a href="#" class="text-white hover:underline text-sm">忘记密码？</a>
+                </div>
+                <button type="submit"
+                    class="w-full bg-white text-purple-700 font-bold py-3 rounded-lg hover:bg-opacity-90 transition duration-300">
+                    <i class="fas fa-sign-in-alt mr-2"></i>登录
+                </button>
+                <div class="text-center text-white">
+                    <p>还没有账户？ <a href="register.html" class="font-semibold underline hover:text-gray-200">联系管理员注册</a></p>
+                    <p class="text-sm mt-4 opacity-70">管理员账号可查看全部数据和分析</p>
+                </div>
+            </form>
+            <div id="message" class="mt-6 p-4 rounded-lg hidden text-white text-center"></div>
+        </div>
+        <div class="text-center mt-8 text-white opacity-80">
+            <p><i class="fas fa-cloud mr-2"></i>数据安全存储在云端 • 实时协同 • 多团队分组</p>
+        </div>
+    </div>
+
+    <script>
+        // Supabase 配置
+        const SUPABASE_URL = ''; // 请替换为你的 Supabase URL
+        const SUPABASE_ANON_KEY = ''; // 请替换为你的 Supabase Anon Key
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // 登录表单提交
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const messageDiv = document.getElementById('message');
+
+            messageDiv.classList.remove('hidden', 'bg-red-500', 'bg-green-500');
+            messageDiv.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>登录中...';
+            messageDiv.classList.add('bg-blue-500');
+            messageDiv.classList.remove('hidden');
+
+            const { data, error } = await supabase.auth.signInWithPassword({
+                email,
+                password
+            });
+
+            if (error) {
+                messageDiv.innerHTML = `<i class="fas fa-exclamation-triangle mr-2"></i>${error.message}`;
+                messageDiv.classList.remove('bg-blue-500');
+                messageDiv.classList.add('bg-red-500');
+                return;
+            }
+
+            messageDiv.innerHTML = '<i class="fas fa-check mr-2"></i>登录成功，跳转中...';
+            messageDiv.classList.remove('bg-blue-500');
+            messageDiv.classList.add('bg-green-500');
+
+            // 根据角色跳转
+            const { data: profile } = await supabase
+                .from('profiles')
+                .select('role')
+                .eq('id', data.user.id)
+                .single();
+
+            setTimeout(() => {
+                if (profile.role === 'admin' || profile.role === 'manager') {
+                    window.location.href = 'dashboard-admin.html';
+                } else {
+                    window.location.href = 'dashboard.html';
+                }
+            }, 1000);
+        });
+
+        // 检查是否已登录
+        supabase.auth.getSession().then(({ data: { session } }) => {
+            if (session) {
+                window.location.href = 'dashboard.html';
+            }
+        });
+    </script>
+</body>
+</html>

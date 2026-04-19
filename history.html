@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>历史记录 - 日报系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .table-container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+        .table-header {
+            background: #f8fafc;
+            border-bottom: 2px solid #e2e8f0;
+        }
+        .table-row:hover {
+            background: #f8fafc;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div class="min-h-screen flex flex-col">
+        <!-- 顶部导航 -->
+        <header class="bg-white shadow-sm py-4 px-8">
+            <div class="container mx-auto flex justify-between items-center">
+                <div class="flex items-center">
+                    <a href="dashboard.html" class="text-2xl font-bold text-gray-800"><i class="fas fa-chart-line mr-2 text-blue-600"></i>日报系统</a>
+                    <span class="ml-4 text-gray-500">/ 历史记录</span>
+                </div>
+                <div class="flex items-center">
+                    <a href="dashboard.html" class="text-gray-700 hover:text-blue-600 mr-6"><i class="fas fa-home mr-1"></i> 返回首页</a>
+                    <div id="userMenu" class="flex items-center">
+                        <!-- 动态加载用户信息 -->
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-1 container mx-auto px-4 py-8">
+            <div class="mb-8">
+                <h1 class="text-3xl font-bold text-gray-800">历史记录</h1>
+                <p class="text-gray-600">查看您过去提交的日报数据</p>
+            </div>
+
+            <!-- 筛选控件 -->
+            <div class="bg-white p-6 rounded-xl shadow-sm mb-8">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-2">开始日期</label>
+                        <input type="date" id="startDate" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-2">结束日期</label>
+                        <input type="date" id="endDate" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-2">时间段</label>
+                        <select id="periodFilter" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="all">全部</option>
+                            <option value="morning">上午</option>
+                            <option value="afternoon">下午</option>
+                        </select>
+                    </div>
+                    <div class="flex items-end">
+                        <button id="filterBtn" class="w-full bg-blue-600 text-white font-medium py-2 px-4 rounded-lg hover:bg-blue-700 transition">筛选</button>
+                        <button id="resetBtn" class="ml-2 w-20 border border-gray-300 text-gray-700 font-medium py-2 px-4 rounded-lg hover:bg-gray-50 transition">重置</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 数据表格 -->
+            <div class="table-container overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="table-header">
+                            <tr>
+                                <th class="py-4 px-6 text-left text-gray-700 font-semibold">日期</th>
+                                <th class="py-4 px-6 text-left text-gray-700 font-semibold">时间段</th>
+                                <th class="py-4 px-6 text-left text-gray-700 font-semibold">闲鱼咨询</th>
+                                <th class="py-4 px-6 text-left text-gray-700 font-semibold">加微信</th>
+                                <th class="py-4 px-6 text-left text-gray-700 font-semibold">本日实收</th>
+                                <th class="py-4 px-6 text-left text-gray-700 font-semibold">跟进客户</th>
+                                <th class="py-4 px-6 text-left text-gray-700 font-semibold">提交时间</th>
+                                <th class="py-4 px-6 text-left text-gray-700 font-semibold">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTable" class="divide-y divide-gray-100">
+                            <tr><td colspan="8" class="py-12 text-center text-gray-500">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="px-6 py-4 border-t border-gray-100 flex justify-between items-center">
+                    <div class="text-gray-600" id="summaryText">共加载 0 条记录</div>
+                    <div class="flex space-x-2">
+                        <button id="prevPage" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed" disabled>上一页</button>
+                        <button id="nextPage" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed" disabled>下一页</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 数据统计 -->
+            <div class="mt-8 grid grid-cols-1 md:grid-cols-4 gap-6">
+                <div class="bg-white p-6 rounded-xl shadow-sm">
+                    <h3 class="text-gray-700 font-medium mb-2">总填报次数</h3>
+                    <p class="text-3xl font-bold text-blue-600" id="totalCount">0</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-sm">
+                    <h3 class="text-gray-700 font-medium mb-2">总加微信数</h3>
+                    <p class="text-3xl font-bold text-green-600" id="totalWechat">0</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-sm">
+                    <h3 class="text-gray-700 font-medium mb-2">总收入</h3>
+                    <p class="text-3xl font-bold text-purple-600" id="totalRevenue">¥0</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-sm">
+                    <h3 class="text-gray-700 font-medium mb-2">平均每日咨询</h3>
+                    <p class="text-3xl font-bold text-orange-600" id="avgConsultation">0</p>
+                </div>
+            </div>
+        </main>
+
+        <footer class="bg-white border-t py-6 text-center text-gray-600 text-sm">
+            <p>© 2026 多人在线日报系统 • 数据安全存储在云端 • 支持多团队协同</p>
+        </footer>
+    </div>
+
+    <!-- 查看详情模态框 -->
+    <div id="detailModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+        <div class="bg-white rounded-2xl p-8 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-gray-800">日报详情</h3>
+                <button id="closeDetail" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times text-2xl"></i>
+                </button>
+            </div>
+            <div id="detailContent" class="space-y-4">
+                <!-- 动态加载详情 -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Supabase 配置
+        const SUPABASE_URL = ''; // 请替换为你的 Supabase URL
+        const SUPABASE_ANON_KEY = ''; // 请替换为你的 Supabase Anon Key
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // 全局变量
+        let currentUser = null;
+        let currentPage = 1;
+        const pageSize = 10;
+        let totalRecords = 0;
+
+        // 页面加载
+        document.addEventListener('DOMContentLoaded', async () => {
+            const { data: { session } } = await supabase.auth.getSession();
+            if (!session) {
+                window.location.href = 'index.html';
+                return;
+            }
+            currentUser = session.user;
+
+            // 加载用户信息
+            const { data: profile } = await supabase
+                .from('profiles')
+                .select('full_name, email')
+                .eq('id', currentUser.id)
+                .single();
+            const userMenu = document.getElementById('userMenu');
+            userMenu.innerHTML = `
+                <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(profile.full_name || profile.email)}&background=4f46e5&color=fff" 
+                     class="w-8 h-8 rounded-full mr-2">
+                <span class="font-medium">${profile.full_name || profile.email}</span>
+            `;
+
+            // 设置日期默认值（最近30天）
+            const end = new Date();
+            const start = new Date();
+            start.setDate(end.getDate() - 30);
+            document.getElementById('startDate').value = start.toISOString().split('T')[0];
+            document.getElementById('endDate').value = end.toISOString().split('T')[0];
+
+            // 绑定事件
+            document.getElementById('filterBtn').addEventListener('click', () => {
+                currentPage = 1;
+                loadHistory();
+            });
+            document.getElementById('resetBtn').addEventListener('click', resetFilters);
+            document.getElementById('prevPage').addEventListener('click', () => {
+                if (currentPage > 1) {
+                    currentPage--;
+                    loadHistory();
+                }
+            });
+            document.getElementById('nextPage').addEventListener('click', () => {
+                if (currentPage * pageSize < totalRecords) {
+                    currentPage++;
+                    loadHistory();
+                }
+            });
+            document.getElementById('closeDetail').addEventListener('click', () => {
+                document.getElementById('detailModal').classList.add('hidden');
+            });
+
+            // 加载历史数据
+            await loadHistory();
+        });
+
+        // 重置筛选
+        function resetFilters() {
+            const end = new Date();
+            const start = new Date();
+            start.setDate(end.getDate() - 30);
+            document.getElementById('startDate').value = start.toISOString().split('T')[0];
+            document.getElementById('endDate').value = end.toISOString().split('T')[0];
+            document.getElementById('periodFilter').value = 'all';
+            currentPage = 1;
+            loadHistory();
+        }
+
+        // 加载历史数据
+        async function loadHistory() {
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+            const period = document.getElementById('periodFilter').value;
+
+            // 构建查询
+            let query = supabase
+                .from('daily_reports')
+                .select('*', { count: 'exact' })
+                .eq('user_id', currentUser.id)
+                .order('report_date', { ascending: false })
+                .order('period', { ascending: false });
+
+            if (startDate) query = query.gte('report_date', startDate);
+            if (endDate) query = query.lte('report_date', endDate);
+            if (period !== 'all') query = query.eq('period', period);
+
+            // 分页
+            const from = (currentPage - 1) * pageSize;
+            const to = from + pageSize - 1;
+            query = query.range(from, to);
+
+            const { data: reports, count, error } = await query;
+            if (error) {
+                console.error('加载历史记录失败:', error);
+                return;
+            }
+
+            totalRecords = count || 0;
+            renderTable(reports);
+            updatePagination();
+            updateSummary(reports);
+        }
+
+        // 渲染表格
+        function renderTable(reports) {
+            const tbody = document.getElementById('historyTable');
+            if (!reports || reports.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="py-12 text-center text-gray-500">暂无历史记录</td></tr>';
+                return;
+            }
+
+            let html = '';
+            reports.forEach(report => {
+                const date = new Date(report.report_date).toLocaleDateString('zh-CN');
+                const periodText = report.period === 'morning' ? '上午' : '下午';
+                const submitTime = new Date(report.submitted_at).toLocaleString('zh-CN');
+                
+                html += `
+                <tr class="table-row">
+                    <td class="py-4 px-6">${date}</td>
+                    <td class="py-4 px-6">${periodText}</td>
+                    <td class="py-4 px-6">${report.xianyu_consultation_count}</td>
+                    <td class="py-4 px-6">${report.daily_total_wechat_count}</td>
+                    <td class="py-4 px-6">¥${parseFloat(report.daily_revenue || 0).toFixed(2)}</td>
+                    <td class="py-4 px-6">${report.daily_followup_count}</td>
+                    <td class="py-4 px-6">${submitTime}</td>
+                    <td class="py-4 px-6">
+                        <button class="text-blue-600 hover:text-blue-800 font-medium" onclick="showDetail('${report.id}')">
+                            查看详情
+                        </button>
+                    </td>
+                </tr>
+                `;
+            });
+            tbody.innerHTML = html;
+        }
+
+        // 更新分页按钮
+        function updatePagination() {
+            const prevBtn = document.getElementById('prevPage');
+            const nextBtn = document.getElementById('nextPage');
+            prevBtn.disabled = currentPage <= 1;
+            nextBtn.disabled = currentPage * pageSize >= totalRecords;
+        }
+
+        // 更新统计信息
+        function updateSummary(reports) {
+            if (!reports || reports.length === 0) {
+                document.getElementById('totalCount').textContent = '0';
+                document.getElementById('totalWechat').textContent = '0';
+                document.getElementById('totalRevenue').textContent = '¥0';
+                document.getElementById('avgConsultation').textContent = '0';
+                document.getElementById('summaryText').textContent = '共加载 0 条记录';
+                return;
+            }
+
+            const totalCount = totalRecords;
+            const totalWechat = reports.reduce((sum, r) => sum + (r.daily_total_wechat_count || 0), 0);
+            const totalRevenue = reports.reduce((sum, r) => sum + parseFloat(r.daily_revenue || 0), 0);
+            const avgConsultation = (reports.reduce((sum, r) => sum + (r.xianyu_consultation_count || 0), 0) / reports.length).toFixed(1);
+
+            document.getElementById('totalCount').textContent = totalCount;
+            document.getElementById('totalWechat').textContent = totalWechat;
+            document.getElementById('totalRevenue').textContent = '¥' + totalRevenue.toFixed(2);
+            document.getElementById('avgConsultation').textContent = avgConsultation;
+            document.getElementById('summaryText').textContent = `共加载 ${reports.length} 条记录，总计 ${totalCount} 条`;
+        }
+
+        // 查看详情
+        window.showDetail = async function(reportId) {
+            const { data: report } = await supabase
+                .from('daily_reports')
+                .select('*')
+                .eq('id', reportId)
+                .single();
+
+            if (!report) return;
+
+            const date = new Date(report.report_date).toLocaleDateString('zh-CN');
+            const periodText = report.period === 'morning' ? '上午' : '下午';
+            const submitTime = new Date(report.submitted_at).toLocaleString('zh-CN');
+
+            const detailHTML = `
+                <div class="grid grid-cols-2 gap-6">
+                    <div class="col-span-2 mb-4 p-4 bg-blue-50 rounded-lg">
+                        <p class="font-semibold text-blue-800">${date} ${periodText} 的日报</p>
+                        <p class="text-blue-700 text-sm">提交时间：${submitTime}</p>
+                    </div>
+                    <div class="space-y-2">
+                        <p><span class="font-medium text-gray-700">闲鱼账号数量：</span>${report.xianyu_account_count}</p>
+                        <p><span class="font-medium text-gray-700">刷单数量：</span>${report.brush_order_count}</p>
+                        <p><span class="font-medium text-gray-700">闲鱼客户咨询数量：</span>${report.xianyu_consultation_count}</p>
+                        <p><span class="font-medium text-gray-700">小红书加微信数量：</span>${report.xiaohongshu_wechat_count}</p>
+                        <p><span class="font-medium text-gray-700">当天总加微信数量：</span>${report.daily_total_wechat_count}</p>
+                    </div>
+                    <div class="space-y-2">
+                        <p><span class="font-medium text-gray-700">当天跟进客户数量：</span>${report.daily_followup_count}</p>
+                        <p><span class="font-medium text-gray-700">本日实收（不含尾款）：</span>¥${parseFloat(report.daily_revenue || 0).toFixed(2)}</p>
+                        <p><span class="font-medium text-gray-700">本周实收（不含尾款）：</span>¥${parseFloat(report.weekly_revenue || 0).toFixed(2)}</p>
+                        <p><span class="font-medium text-gray-700">本月业绩（含尾款）：</span>¥${parseFloat(report.monthly_revenue || 0).toFixed(2)}</p>
+                        <p><span class="font-medium text-gray-700">本月积分统计：</span>${report.monthly_points}</p>
+                    </div>
+                    <div class="col-span-2 mt-4">
+                        <p class="font-medium text-gray-700 mb-2">备注：</p>
+                        <p class="bg-gray-50 p-4 rounded-lg">${report.notes || '无备注'}</p>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('detailContent').innerHTML = detailHTML;
+            document.getElementById('detailModal').classList.remove('hidden');
+        };
+    </script>
+</body>
+</html>

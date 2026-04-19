@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户管理 - 日报系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-50">
+    <div class="min-h-screen flex flex-col">
+        <header class="bg-white shadow-sm py-4 px-8">
+            <div class="container mx-auto flex justify-between items-center">
+                <div class="flex items-center">
+                    <a href="dashboard-admin.html" class="text-2xl font-bold text-gray-800"><i class="fas fa-chart-line mr-2 text-blue-600"></i>日报系统</a>
+                    <span class="ml-4 text-gray-500">/ 用户管理</span>
+                </div>
+                <div class="flex items-center">
+                    <a href="dashboard-admin.html" class="text-gray-700 hover:text-blue-600 mr-6"><i class="fas fa-home mr-1"></i> 返回首页</a>
+                    <div id="userMenu" class="flex items-center"></div>
+                </div>
+            </div>
+        </header>
+        <main class="flex-1 container mx-auto px-4 py-8">
+            <div class="mb-8">
+                <h1 class="text-3xl font-bold text-gray-800">用户管理</h1>
+                <p class="text-gray-600">功能开发中，请直接在 Supabase 控制台管理用户</p>
+            </div>
+        </main>
+        <footer class="bg-white border-t py-6 text-center text-gray-600 text-sm">
+            <p>© 2026 多人在线日报系统 • 数据安全存储在云端 • 支持多团队协同</p>
+        </footer>
+    </div>
+    <script>
+        const SUPABASE_URL = '';
+        const SUPABASE_ANON_KEY = '';
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        supabase.auth.getSession().then(({ data: { session } }) => {
+            if (!session) window.location.href = 'index.html';
+        });
+    </script>
+</body>
+</html>

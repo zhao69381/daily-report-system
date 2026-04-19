@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>填写日报 - 日报系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .form-card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+        }
+        .input-field {
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 12px 16px;
+            transition: all 0.3s;
+        }
+        .input-field:focus {
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+            outline: none;
+        }
+        .btn-submit {
+            background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            transition: opacity 0.3s;
+        }
+        .btn-submit:hover {
+            opacity: 0.9;
+        }
+        .period-tab {
+            padding: 12px 24px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid #e5e7eb;
+            background: white;
+        }
+        .period-tab.active {
+            border-color: #4f46e5;
+            background: #f5f3ff;
+            color: #4f46e5;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div class="min-h-screen flex flex-col">
+        <!-- 顶部导航 -->
+        <header class="bg-white shadow-sm py-4 px-8">
+            <div class="container mx-auto flex justify-between items-center">
+                <div class="flex items-center">
+                    <a href="dashboard.html" class="text-2xl font-bold text-gray-800"><i class="fas fa-chart-line mr-2 text-blue-600"></i>日报系统</a>
+                    <span class="ml-4 text-gray-500">/ 填写日报</span>
+                </div>
+                <div class="flex items-center">
+                    <a href="dashboard.html" class="text-gray-700 hover:text-blue-600 mr-6"><i class="fas fa-home mr-1"></i> 返回首页</a>
+                    <div id="userMenu" class="flex items-center">
+                        <!-- 动态加载用户信息 -->
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-1 container mx-auto px-4 py-8 max-w-4xl">
+            <div class="mb-8">
+                <h1 class="text-3xl font-bold text-gray-800">填写日报</h1>
+                <p class="text-gray-600">请根据实际情况填写今日数据，每日需提交上午和下午两次</p>
+            </div>
+
+            <!-- 时间段选择 -->
+            <div class="mb-8">
+                <h2 class="text-lg font-semibold text-gray-800 mb-4">选择填报时段</h2>
+                <div class="flex space-x-4">
+                    <div id="tabMorning" class="period-tab active" data-period="morning">
+                        <i class="fas fa-sun mr-2"></i> 上午（截止 12:00）
+                    </div>
+                    <div id="tabAfternoon" class="period-tab" data-period="afternoon">
+                        <i class="fas fa-moon mr-2"></i> 下午（截止 18:00）
+                    </div>
+                </div>
+                <p class="text-sm text-gray-500 mt-2">当前选择：<span id="currentPeriodText">上午</span> <span id="periodStatus" class="ml-4"></span></p>
+            </div>
+
+            <!-- 表单 -->
+            <div class="form-card p-8">
+                <form id="reportForm">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <!-- 左列 -->
+                        <div class="space-y-6">
+                            <div>
+                                <label class="block text-gray-800 font-medium mb-2">闲鱼账号数量</label>
+                                <input type="number" min="0" name="xianyu_account_count"
+                                    class="input-field w-full" placeholder="请输入数量" required>
+                                <p class="text-sm text-gray-500 mt-1">您当前运营的闲鱼账号总数</p>
+                            </div>
+                            <div>
+                                <label class="block text-gray-800 font-medium mb-2">刷单数量</label>
+                                <input type="number" min="0" name="brush_order_count"
+                                    class="input-field w-full" placeholder="请输入数量" required>
+                                <p class="text-sm text-gray-500 mt-1">今日刷单订单数</p>
+                            </div>
+                            <div>
+                                <label class="block text-gray-800 font-medium mb-2">闲鱼客户咨询数量</label>
+                                <input type="number" min="0" name="xianyu_consultation_count"
+                                    class="input-field w-full" placeholder="请输入数量" required>
+                                <p class="text-sm text-gray-500 mt-1">今日闲鱼客户咨询次数</p>
+                            </div>
+                            <div>
+                                <label class="block text-gray-800 font-medium mb-2">小红书加微信数量</label>
+                                <input type="number" min="0" name="xiaohongshu_wechat_count"
+                                    class="input-field w-full" placeholder="请输入数量" required>
+                                <p class="text-sm text-gray-500 mt-1">通过小红书引流添加的微信数</p>
+                            </div>
+                            <div>
+                                <label class="block text-gray-800 font-medium mb-2">当天总加微信数量</label>
+                                <input type="number" min="0" name="daily_total_wechat_count"
+                                    class="input-field w-full" placeholder="请输入数量" required>
+                                <p class="text-sm text-gray-500 mt-1">今日所有渠道添加的微信总数</p>
+                            </div>
+                        </div>
+
+                        <!-- 右列 -->
+                        <div class="space-y-6">
+                            <div>
+                                <label class="block text-gray-800 font-medium mb-2">当天跟进客户数量</label>
+                                <input type="number" min="0" name="daily_followup_count"
+                                    class="input-field w-full" placeholder="请输入数量" required>
+                                <p class="text-sm text-gray-500 mt-1">今日跟进沟通的客户数</p>
+                            </div>
+                            <div>
+                                <label class="block text-gray-800 font-medium mb-2">本日实收（不含尾款）</label>
+                                <input type="number" min="0" step="0.01" name="daily_revenue"
+                                    class="input-field w-full" placeholder="请输入金额" required>
+                                <p class="text-sm text-gray-500 mt-1">今日实际收款金额（元）</p>
+                            </div>
+                            <div>
+                                <label class="block text-gray-800 font-medium mb-2">本周实收（不含尾款）</label>
+                                <input type="number" min="0" step="0.01" name="weekly_revenue"
+                                    class="input-field w-full" placeholder="请输入金额" required>
+                                <p class="text-sm text-gray-500 mt-1">本周累计收款金额（元）</p>
+                            </div>
+                            <div>
+                                <label class="block text-gray-800 font-medium mb-2">本月业绩（含尾款）</label>
+                                <input type="number" min="0" step="0.01" name="monthly_revenue"
+                                    class="input-field w-full" placeholder="请输入金额" required>
+                                <p class="text-sm text-gray-500 mt-1">本月累计业绩金额（元）</p>
+                            </div>
+                            <div>
+                                <label class="block text-gray-800 font-medium mb-2">本月积分统计</label>
+                                <input type="number" min="0" name="monthly_points"
+                                    class="input-field w-full" placeholder="请输入积分" required>
+                                <p class="text-sm text-gray-500 mt-1">本月累计积分</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 备注 -->
+                    <div class="mt-8">
+                        <label class="block text-gray-800 font-medium mb-2">备注</label>
+                        <textarea name="notes" rows="3" class="input-field w-full" placeholder="可填写特殊情况说明或额外备注"></textarea>
+                    </div>
+
+                    <!-- 提交按钮 -->
+                    <div class="mt-12 flex justify-center">
+                        <button type="submit" class="btn-submit px-12 py-4 text-lg">
+                            <i class="fas fa-paper-plane mr-2"></i> 提交日报
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- 提示信息 -->
+            <div class="mt-8 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                <h3 class="font-semibold text-blue-800 mb-2"><i class="fas fa-info-circle mr-2"></i>填写说明</h3>
+                <ul class="text-blue-700 text-sm list-disc pl-5 space-y-1">
+                    <li>请确保数据真实准确，系统将自动统计日、周、月报表</li>
+                    <li>上午填报请在12:00前完成，下午填报请在18:00前完成</li>
+                    <li>同一时段只能提交一次，提交后不可修改（当天可更新）</li>
+                    <li>“本周实收”和“本月业绩”请填写累计值，系统会自动计算增量</li>
+                    <li>如有问题，请联系管理员</li>
+                </ul>
+            </div>
+        </main>
+
+        <footer class="bg-white border-t py-6 text-center text-gray-600 text-sm">
+            <p>© 2026 多人在线日报系统 • 数据安全存储在云端 • 支持多团队协同</p>
+        </footer>
+    </div>
+
+    <!-- 消息弹窗 -->
+    <div id="messageModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+        <div class="bg-white rounded-2xl p-8 max-w-md w-full mx-4">
+            <div id="messageIcon" class="text-5xl text-center mb-4">
+                <i class="fas fa-spinner fa-spin text-blue-500"></i>
+            </div>
+            <h3 id="messageTitle" class="text-xl font-bold text-center mb-2">提交中</h3>
+            <p id="messageText" class="text-gray-700 text-center mb-6">请稍候，正在提交数据...</p>
+            <button id="messageClose" class="btn-submit w-full">确定</button>
+        </div>
+    </div>
+
+    <script>
+        // Supabase 配置
+        const SUPABASE_URL = ''; // 请替换为你的 Supabase URL
+        const SUPABASE_ANON_KEY = ''; // 请替换为你的 Supabase Anon Key
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // 全局变量
+        let currentPeriod = 'morning'; // 默认上午
+        let currentUser = null;
+
+        // 页面加载
+        document.addEventListener('DOMContentLoaded', async () => {
+            const { data: { session } } = await supabase.auth.getSession();
+            if (!session) {
+                window.location.href = 'index.html';
+                return;
+            }
+            currentUser = session.user;
+
+            // 加载用户信息到顶部
+            const { data: profile } = await supabase
+                .from('profiles')
+                .select('full_name, email')
+                .eq('id', currentUser.id)
+                .single();
+            const userMenu = document.getElementById('userMenu');
+            userMenu.innerHTML = `
+                <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(profile.full_name || profile.email)}&background=4f46e5&color=fff" 
+                     class="w-8 h-8 rounded-full mr-2">
+                <span class="font-medium">${profile.full_name || profile.email}</span>
+            `;
+
+            // 处理URL参数
+            const urlParams = new URLSearchParams(window.location.search);
+            const periodParam = urlParams.get('period');
+            if (periodParam === 'morning' || periodParam === 'afternoon') {
+                setPeriod(periodParam);
+            }
+
+            // 检查当前时段是否已填报
+            await checkPeriodStatus();
+
+            // 绑定标签切换事件
+            document.getElementById('tabMorning').addEventListener('click', () => setPeriod('morning'));
+            document.getElementById('tabAfternoon').addEventListener('click', () => setPeriod('afternoon'));
+
+            // 表单提交
+            document.getElementById('reportForm').addEventListener('submit', handleSubmit);
+
+            // 消息弹窗关闭按钮
+            document.getElementById('messageClose').addEventListener('click', () => {
+                document.getElementById('messageModal').classList.add('hidden');
+            });
+
+            // 加载今日已填报数据（用于编辑）
+            await loadTodayData();
+        });
+
+        // 设置时段
+        function setPeriod(period) {
+            currentPeriod = period;
+            document.getElementById('tabMorning').classList.remove('active');
+            document.getElementById('tabAfternoon').classList.remove('active');
+            if (period === 'morning') {
+                document.getElementById('tabMorning').classList.add('active');
+                document.getElementById('currentPeriodText').textContent = '上午';
+            } else {
+                document.getElementById('tabAfternoon').classList.add('active');
+                document.getElementById('currentPeriodText').textContent = '下午';
+            }
+            checkPeriodStatus();
+            loadTodayData();
+        }
+
+        // 检查当前时段填报状态
+        async function checkPeriodStatus() {
+            const today = new Date().toISOString().split('T')[0];
+            const { data: existing } = await supabase
+                .from('daily_reports')
+                .select('id')
+                .eq('user_id', currentUser.id)
+                .eq('report_date', today)
+                .eq('period', currentPeriod)
+                .maybeSingle();
+
+            const statusEl = document.getElementById('periodStatus');
+            if (existing) {
+                statusEl.innerHTML = '<span class="text-green-600"><i class="fas fa-check-circle mr-1"></i>已填报，可更新</span>';
+            } else {
+                statusEl.innerHTML = '<span class="text-blue-600"><i class="fas fa-edit mr-1"></i>待填报</span>';
+            }
+        }
+
+        // 加载今日已填报数据（用于编辑）
+        async function loadTodayData() {
+            const today = new Date().toISOString().split('T')[0];
+            const { data: existing } = await supabase
+                .from('daily_reports')
+                .select('*')
+                .eq('user_id', currentUser.id)
+                .eq('report_date', today)
+                .eq('period', currentPeriod)
+                .maybeSingle();
+
+            if (!existing) return;
+
+            // 填充表单
+            const form = document.getElementById('reportForm');
+            for (const key in existing) {
+                if (form.elements[key]) {
+                    form.elements[key].value = existing[key];
+                }
+            }
+        }
+
+        // 处理表单提交
+        async function handleSubmit(e) {
+            e.preventDefault();
+            const form = e.target;
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData.entries());
+
+            // 转换数值类型
+            const reportData = {
+                user_id: currentUser.id,
+                report_date: new Date().toISOString().split('T')[0],
+                period: currentPeriod,
+                xianyu_account_count: parseInt(data.xianyu_account_count) || 0,
+                brush_order_count: parseInt(data.brush_order_count) || 0,
+                xianyu_consultation_count: parseInt(data.xianyu_consultation_count) || 0,
+                xiaohongshu_wechat_count: parseInt(data.xiaohongshu_wechat_count) || 0,
+                daily_total_wechat_count: parseInt(data.daily_total_wechat_count) || 0,
+                daily_followup_count: parseInt(data.daily_followup_count) || 0,
+                daily_revenue: parseFloat(data.daily_revenue) || 0,
+                weekly_revenue: parseFloat(data.weekly_revenue) || 0,
+                monthly_revenue: parseFloat(data.monthly_revenue) || 0,
+                monthly_points: parseInt(data.monthly_points) || 0,
+                notes: data.notes || ''
+            };
+
+            // 显示提交中弹窗
+            showMessage('提交中', '请稍候，正在提交数据...', 'loading');
+
+            // 检查是否已存在
+            const today = new Date().toISOString().split('T')[0];
+            const { data: existing } = await supabase
+                .from('daily_reports')
+                .select('id')
+                .eq('user_id', currentUser.id)
+                .eq('report_date', today)
+                .eq('period', currentPeriod)
+                .maybeSingle();
+
+            let result;
+            if (existing) {
+                // 更新
+                result = await supabase
+                    .from('daily_reports')
+                    .update(reportData)
+                    .eq('id', existing.id);
+            } else {
+                // 插入
+                result = await supabase
+                    .from('daily_reports')
+                    .insert(reportData);
+            }
+
+            if (result.error) {
+                showMessage('提交失败', result.error.message, 'error');
+                return;
+            }
+
+            showMessage('提交成功', '日报数据已保存！', 'success');
+            setTimeout(() => {
+                window.location.href = 'dashboard.html';
+            }, 1500);
+        }
+
+        // 显示消息弹窗
+        function showMessage(title, text, type) {
+            const modal = document.getElementById('messageModal');
+            const icon = document.getElementById('messageIcon');
+            const titleEl = document.getElementById('messageTitle');
+            const textEl = document.getElementById('messageText');
+
+            titleEl.textContent = title;
+            textEl.textContent = text;
+
+            if (type === 'loading') {
+                icon.innerHTML = '<i class="fas fa-spinner fa-spin text-blue-500"></i>';
+            } else if (type === 'success') {
+                icon.innerHTML = '<i class="fas fa-check-circle text-green-500"></i>';
+            } else if (type === 'error') {
+                icon.innerHTML = '<i class="fas fa-exclamation-triangle text-red-500"></i>';
+            }
+
+            modal.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>日报系统 - 员工仪表盘</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .sidebar {
+            background: linear-gradient(180deg, #4f46e5 0%, #3730a3 100%);
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: opacity 0.3s;
+        }
+        .btn-primary:hover {
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div class="flex h-screen">
+        <!-- 侧边栏 -->
+        <div class="sidebar w-64 py-8 px-6 flex flex-col text-white">
+            <div class="mb-10">
+                <h1 class="text-2xl font-bold"><i class="fas fa-chart-line mr-2"></i>日报系统</h1>
+                <p class="text-sm opacity-80 mt-1">员工仪表盘</p>
+            </div>
+            <nav class="space-y-4 flex-1">
+                <a href="dashboard.html" class="flex items-center py-3 px-4 rounded-lg bg-white bg-opacity-20">
+                    <i class="fas fa-home mr-3"></i> 首页
+                </a>
+                <a href="form.html" class="flex items-center py-3 px-4 rounded-lg hover:bg-white hover:bg-opacity-10 transition">
+                    <i class="fas fa-edit mr-3"></i> 填写日报
+                </a>
+                <a href="history.html" class="flex items-center py-3 px-4 rounded-lg hover:bg-white hover:bg-opacity-10 transition">
+                    <i class="fas fa-history mr-3"></i> 历史记录
+                </a>
+                <a href="profile.html" class="flex items-center py-3 px-4 rounded-lg hover:bg-white hover:bg-opacity-10 transition">
+                    <i class="fas fa-user mr-3"></i> 个人资料
+                </a>
+            </nav>
+            <div class="pt-6 border-t border-white border-opacity-20">
+                <div class="flex items-center">
+                    <img src="https://ui-avatars.com/api/?name=员工&background=ffffff&color=4f46e5" class="w-10 h-10 rounded-full">
+                    <div class="ml-3">
+                        <p class="font-medium" id="userName">加载中...</p>
+                        <p class="text-xs opacity-80">员工</p>
+                    </div>
+                </div>
+                <button id="logoutBtn" class="w-full mt-6 py-2 rounded-lg border border-white border-opacity-30 hover:bg-white hover:bg-opacity-10 transition">
+                    <i class="fas fa-sign-out-alt mr-2"></i> 退出登录
+                </button>
+            </div>
+        </div>
+
+        <!-- 主内容区 -->
+        <div class="flex-1 overflow-y-auto p-8">
+            <div class="mb-8">
+                <h2 class="text-3xl font-bold text-gray-800">欢迎回来！</h2>
+                <p class="text-gray-600" id="todayDate">今天是 2026年4月19日</p>
+            </div>
+
+            <!-- 今日填报状态 -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div class="card p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="font-bold text-gray-700">上午填报</h3>
+                            <p class="text-sm text-gray-500">截止 12:00</p>
+                        </div>
+                        <div id="morningStatus" class="text-2xl">
+                            <i class="fas fa-clock text-yellow-500"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <p class="text-gray-600" id="morningText">未填报</p>
+                        <button onclick="window.location.href='form.html?period=morning'" class="btn-primary mt-3 w-full">去填报</button>
+                    </div>
+                </div>
+                <div class="card p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="font-bold text-gray-700">下午填报</h3>
+                            <p class="text-sm text-gray-500">截止 18:00</p>
+                        </div>
+                        <div id="afternoonStatus" class="text-2xl">
+                            <i class="fas fa-clock text-yellow-500"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <p class="text-gray-600" id="afternoonText">未填报</p>
+                        <button onclick="window.location.href='form.html?period=afternoon'" class="btn-primary mt-3 w-full">去填报</button>
+                    </div>
+                </div>
+                <div class="stat-card p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="font-bold">本月积分</h3>
+                            <p class="text-sm opacity-90">累计积分</p>
+                        </div>
+                        <div class="text-3xl font-bold" id="monthlyPoints">0</div>
+                    </div>
+                    <div class="mt-4">
+                        <div class="w-full bg-white bg-opacity-30 rounded-full h-2">
+                            <div class="bg-white h-2 rounded-full" style="width: 45%"></div>
+                        </div>
+                        <p class="text-sm mt-2">还需 55 分达成目标</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 本周数据概览 -->
+            <div class="card p-6 mb-8">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">本周数据概览</h3>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="bg-gray-50 p-4 rounded-lg">
+                        <p class="text-sm text-gray-500">闲鱼咨询数</p>
+                        <p class="text-2xl font-bold" id="weekConsultation">0</p>
+                    </div>
+                    <div class="bg-gray-50 p-4 rounded-lg">
+                        <p class="text-sm text-gray-500">加微信总数</p>
+                        <p class="text-2xl font-bold" id="weekWechat">0</p>
+                    </div>
+                    <div class="bg-gray-50 p-4 rounded-lg">
+                        <p class="text-sm text-gray-500">本日实收</p>
+                        <p class="text-2xl font-bold" id="weekDailyRevenue">0</p>
+                    </div>
+                    <div class="bg-gray-50 p-4 rounded-lg">
+                        <p class="text-sm text-gray-500">跟进客户</p>
+                        <p class="text-2xl font-bold" id="weekFollowup">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 图表 -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="card p-6">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">本周加微信趋势</h3>
+                    <canvas id="wechatChart" height="200"></canvas>
+                </div>
+                <div class="card p-6">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">本周收入构成</h3>
+                    <canvas id="revenueChart" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Supabase 配置
+        const SUPABASE_URL = ''; // 请替换为你的 Supabase URL
+        const SUPABASE_ANON_KEY = ''; // 请替换为你的 Supabase Anon Key
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // 页面加载时检查登录状态并加载数据
+        document.addEventListener('DOMContentLoaded', async () => {
+            const { data: { session } } = await supabase.auth.getSession();
+            if (!session) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            // 显示用户信息
+            const { data: profile } = await supabase
+                .from('profiles')
+                .select('full_name, email')
+                .eq('id', session.user.id)
+                .single();
+            if (profile) {
+                document.getElementById('userName').textContent = profile.full_name || profile.email;
+            }
+
+            // 设置今日日期
+            const today = new Date();
+            const options = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+            document.getElementById('todayDate').textContent = `今天是 ${today.toLocaleDateString('zh-CN', options)}`;
+
+            // 检查今日填报状态
+            await checkTodayReports(session.user.id, today);
+
+            // 加载本周数据
+            await loadWeekData(session.user.id, today);
+
+            // 初始化图表
+            initCharts();
+        });
+
+        // 检查今日填报状态
+        async function checkTodayReports(userId, today) {
+            const dateStr = today.toISOString().split('T')[0];
+            const { data: reports } = await supabase
+                .from('daily_reports')
+                .select('period')
+                .eq('user_id', userId)
+                .eq('report_date', dateStr);
+
+            const morning = reports?.find(r => r.period === 'morning');
+            const afternoon = reports?.find(r => r.period === 'afternoon');
+
+            const morningStatus = document.getElementById('morningStatus');
+            const morningText = document.getElementById('morningText');
+            const afternoonStatus = document.getElementById('afternoonStatus');
+            const afternoonText = document.getElementById('afternoonText');
+
+            if (morning) {
+                morningStatus.innerHTML = '<i class="fas fa-check-circle text-green-500"></i>';
+                morningText.textContent = '已填报';
+            } else {
+                morningStatus.innerHTML = '<i class="fas fa-clock text-yellow-500"></i>';
+                morningText.textContent = '未填报';
+            }
+
+            if (afternoon) {
+                afternoonStatus.innerHTML = '<i class="fas fa-check-circle text-green-500"></i>';
+                afternoonText.textContent = '已填报';
+            } else {
+                afternoonStatus.innerHTML = '<i class="fas fa-clock text-yellow-500"></i>';
+                afternoonText.textContent = '未填报';
+            }
+        }
+
+        // 加载本周数据
+        async function loadWeekData(userId, today) {
+            const startOfWeek = new Date(today);
+            startOfWeek.setDate(today.getDate() - today.getDay() + 1); // 周一
+            startOfWeek.setHours(0, 0, 0, 0);
+            const startStr = startOfWeek.toISOString().split('T')[0];
+            const endStr = today.toISOString().split('T')[0];
+
+            const { data: reports } = await supabase
+                .from('daily_reports')
+                .select('*')
+                .eq('user_id', userId)
+                .gte('report_date', startStr)
+                .lte('report_date', endStr);
+
+            if (!reports || reports.length === 0) return;
+
+            let totalConsultation = 0;
+            let totalWechat = 0;
+            let totalDailyRevenue = 0;
+            let totalFollowup = 0;
+            let totalPoints = 0;
+
+            reports.forEach(r => {
+                totalConsultation += r.xianyu_consultation_count || 0;
+                totalWechat += r.daily_total_wechat_count || 0;
+                totalDailyRevenue += parseFloat(r.daily_revenue) || 0;
+                totalFollowup += r.daily_followup_count || 0;
+                totalPoints += r.monthly_points || 0;
+            });
+
+            document.getElementById('weekConsultation').textContent = totalConsultation;
+            document.getElementById('weekWechat').textContent = totalWechat;
+            document.getElementById('weekDailyRevenue').textContent = '¥' + totalDailyRevenue.toFixed(2);
+            document.getElementById('weekFollowup').textContent = totalFollowup;
+            document.getElementById('monthlyPoints').textContent = totalPoints;
+        }
+
+        // 初始化图表（示例数据）
+        function initCharts() {
+            const wechatCtx = document.getElementById('wechatChart').getContext('2d');
+            new Chart(wechatCtx, {
+                type: 'line',
+                data: {
+                    labels: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
+                    datasets: [{
+                        label: '加微信数量',
+                        data: [5, 8, 12, 7, 15, 10, 6],
+                        borderColor: '#4f46e5',
+                        backgroundColor: 'rgba(79, 70, 229, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+
+            const revenueCtx = document.getElementById('revenueChart').getContext('2d');
+            new Chart(revenueCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['闲鱼收入', '小红书引流', '其他'],
+                    datasets: [{
+                        data: [65, 25, 10],
+                        backgroundColor: ['#4f46e5', '#8b5cf6', '#a5b4fc']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        }
+
+        // 退出登录
+        document.getElementById('logoutBtn').addEventListener('click', async () => {
+            await supabase.auth.signOut();
+            window.location.href = 'index.html';
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>日报系统 - 管理员仪表盘</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .sidebar {
+            background: linear-gradient(180deg, #111827 0%, #1f2937 100%);
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+        .stat-card {
+            color: white;
+            border-radius: 12px;
+            padding: 20px;
+        }
+        .bg-gradient-1 {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .bg-gradient-2 {
+            background: linear-gradient(135deg, #10b981 0%, #047857 100%);
+        }
+        .bg-gradient-3 {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        }
+        .bg-gradient-4 {
+            background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
+        }
+        .btn-admin {
+            background: #4f46e5;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .btn-admin:hover {
+            background: #4338ca;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div class="flex h-screen">
+        <!-- 侧边栏 -->
+        <div class="sidebar w-64 py-8 px-6 flex flex-col text-white">
+            <div class="mb-10">
+                <h1 class="text-2xl font-bold"><i class="fas fa-chart-line mr-2"></i>日报系统</h1>
+                <p class="text-sm opacity-80 mt-1">管理员仪表盘</p>
+            </div>
+            <nav class="space-y-4 flex-1">
+                <a href="dashboard-admin.html" class="flex items-center py-3 px-4 rounded-lg bg-white bg-opacity-20">
+                    <i class="fas fa-home mr-3"></i> 概览
+                </a>
+                <a href="teams.html" class="flex items-center py-3 px-4 rounded-lg hover:bg-white hover:bg-opacity-10 transition">
+                    <i class="fas fa-users mr-3"></i> 团队管理
+                </a>
+                <a href="users.html" class="flex items-center py-3 px-4 rounded-lg hover:bg-white hover:bg-opacity-10 transition">
+                    <i class="fas fa-user-cog mr-3"></i> 用户管理
+                </a>
+                <a href="reports-all.html" class="flex items-center py-3 px-4 rounded-lg hover:bg-white hover:bg-opacity-10 transition">
+                    <i class="fas fa-file-alt mr-3"></i> 所有报表
+                </a>
+                <a href="analytics.html" class="flex items-center py-3 px-4 rounded-lg hover:bg-white hover:bg-opacity-10 transition">
+                    <i class="fas fa-chart-bar mr-3"></i> 高级分析
+                </a>
+                <a href="settings.html" class="flex items-center py-3 px-4 rounded-lg hover:bg-white hover:bg-opacity-10 transition">
+                    <i class="fas fa-cog mr-3"></i> 系统设置
+                </a>
+            </nav>
+            <div class="pt-6 border-t border-white border-opacity-20">
+                <div class="flex items-center">
+                    <img src="https://ui-avatars.com/api/?name=管理员&background=ffffff&color=4f46e5" class="w-10 h-10 rounded-full">
+                    <div class="ml-3">
+                        <p class="font-medium" id="adminName">管理员</p>
+                        <p class="text-xs opacity-80">超级管理员</p>
+                    </div>
+                </div>
+                <button id="logoutBtn" class="w-full mt-6 py-2 rounded-lg border border-white border-opacity-30 hover:bg-white hover:bg-opacity-10 transition">
+                    <i class="fas fa-sign-out-alt mr-2"></i> 退出登录
+                </button>
+            </div>
+        </div>
+
+        <!-- 主内容区 -->
+        <div class="flex-1 overflow-y-auto p-8">
+            <!-- 头部 -->
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8">
+                <div>
+                    <h2 class="text-3xl font-bold text-gray-800">管理员概览</h2>
+                    <p class="text-gray-600">全公司数据实时监控与分析</p>
+                </div>
+                <div class="mt-4 md:mt-0">
+                    <label class="text-gray-700 font-medium mr-2">选择团队：</label>
+                    <select id="teamSelect" class="border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="all">所有团队</option>
+                    </select>
+                    <label class="text-gray-700 font-medium ml-6 mr-2">日期范围：</label>
+                    <input type="date" id="dateFrom" class="border border-gray-300 rounded-lg px-4 py-2 mr-2">
+                    <span>至</span>
+                    <input type="date" id="dateTo" class="border border-gray-300 rounded-lg px-4 py-2 ml-2">
+                    <button id="filterBtn" class="btn-admin ml-4">筛选</button>
+                </div>
+            </div>
+
+            <!-- 关键指标 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="stat-card bg-gradient-1">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm opacity-90">今日总填报</p>
+                            <p class="text-3xl font-bold mt-2" id="totalTodayReports">0</p>
+                        </div>
+                        <i class="fas fa-file-alt text-3xl opacity-70"></i>
+                    </div>
+                    <p class="text-sm mt-4">较昨日 <span id="reportChange" class="font-bold">+0%</span></p>
+                </div>
+                <div class="stat-card bg-gradient-2">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm opacity-90">本月总收入</p>
+                            <p class="text-3xl font-bold mt-2" id="totalMonthlyRevenue">¥0</p>
+                        </div>
+                        <i class="fas fa-yen-sign text-3xl opacity-70"></i>
+                    </div>
+                    <p class="text-sm mt-4">较上月 <span id="revenueChange" class="font-bold">+0%</span></p>
+                </div>
+                <div class="stat-card bg-gradient-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm opacity-90">总加微信数</p>
+                            <p class="text-3xl font-bold mt-2" id="totalWechatCount">0</p>
+                        </div>
+                        <i class="fas fa-comments text-3xl opacity-70"></i>
+                    </div>
+                    <p class="text-sm mt-4">较上周 <span id="wechatChange" class="font-bold">+0%</span></p>
+                </div>
+                <div class="stat-card bg-gradient-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm opacity-90">活跃员工数</p>
+                            <p class="text-3xl font-bold mt-2" id="activeEmployees">0</p>
+                        </div>
+                        <i class="fas fa-user-check text-3xl opacity-70"></i>
+                    </div>
+                    <p class="text-sm mt-4">今日已填报员工</p>
+                </div>
+            </div>
+
+            <!-- 图表区域 -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                <div class="card p-6">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">团队收入对比</h3>
+                    <canvas id="teamRevenueChart" height="250"></canvas>
+                </div>
+                <div class="card p-6">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">每日填报趋势</h3>
+                    <canvas id="dailyReportChart" height="250"></canvas>
+                </div>
+            </div>
+
+            <!-- 数据表格 -->
+            <div class="card p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold text-gray-800">最近填报记录</h3>
+                    <a href="reports-all.html" class="btn-admin">查看全部</a>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left text-gray-700">
+                        <thead class="bg-gray-100 text-gray-800 uppercase">
+                            <tr>
+                                <th class="py-3 px-4">员工</th>
+                                <th class="py-3 px-4">团队</th>
+                                <th class="py-3 px-4">时间段</th>
+                                <th class="py-3 px-4">闲鱼咨询</th>
+                                <th class="py-3 px-4">加微信</th>
+                                <th class="py-3 px-4">本日实收</th>
+                                <th class="py-3 px-4">填报时间</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recentReportsTable">
+                            <tr><td colspan="7" class="py-8 text-center text-gray-500">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Supabase 配置
+        const SUPABASE_URL = ''; // 请替换为你的 Supabase URL
+        const SUPABASE_ANON_KEY = ''; // 请替换为你的 Supabase Anon Key
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // 页面加载
+        document.addEventListener('DOMContentLoaded', async () => {
+            const { data: { session } } = await supabase.auth.getSession();
+            if (!session) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            // 检查是否为管理员
+            const { data: profile } = await supabase
+                .from('profiles')
+                .select('role')
+                .eq('id', session.user.id)
+                .single();
+            if (profile.role !== 'admin' && profile.role !== 'manager') {
+                alert('您没有权限访问此页面');
+                window.location.href = 'dashboard.html';
+                return;
+            }
+
+            // 设置管理员姓名
+            const { data: adminProfile } = await supabase
+                .from('profiles')
+                .select('full_name')
+                .eq('id', session.user.id)
+                .single();
+            if (adminProfile.full_name) {
+                document.getElementById('adminName').textContent = adminProfile.full_name;
+            }
+
+            // 加载团队下拉框
+            await loadTeams();
+
+            // 加载关键指标
+            await loadKeyMetrics();
+
+            // 加载图表
+            await loadCharts();
+
+            // 加载最近填报记录
+            await loadRecentReports();
+
+            // 设置筛选按钮事件
+            document.getElementById('filterBtn').addEventListener('click', async () => {
+                await loadKeyMetrics();
+                await loadCharts();
+                await loadRecentReports();
+            });
+
+            // 设置日期默认值
+            const today = new Date();
+            const lastWeek = new Date();
+            lastWeek.setDate(today.getDate() - 7);
+            document.getElementById('dateFrom').value = lastWeek.toISOString().split('T')[0];
+            document.getElementById('dateTo').value = today.toISOString().split('T')[0];
+        });
+
+        // 加载团队列表
+        async function loadTeams() {
+            const { data: teams } = await supabase
+                .from('teams')
+                .select('id, name')
+                .order('name');
+            const select = document.getElementById('teamSelect');
+            // 保留“所有团队”选项
+            while (select.options.length > 1) select.remove(1);
+            teams.forEach(team => {
+                const option = document.createElement('option');
+                option.value = team.id;
+                option.textContent = team.name;
+                select.appendChild(option);
+            });
+        }
+
+        // 加载关键指标
+        async function loadKeyMetrics() {
+            const teamId = document.getElementById('teamSelect').value;
+            const dateFrom = document.getElementById('dateFrom').value;
+            const dateTo = document.getElementById('dateTo').value;
+
+            // 构建查询条件
+            let query = supabase.from('daily_reports').select(`
+                *,
+                profiles!inner(full_name, team_id)
+            `);
+            if (teamId !== 'all') {
+                query = query.eq('profiles.team_id', teamId);
+            }
+            if (dateFrom && dateTo) {
+                query = query.gte('report_date', dateFrom).lte('report_date', dateTo);
+            }
+
+            const { data: reports } = await query;
+            if (!reports || reports.length === 0) {
+                // 清空显示
+                document.getElementById('totalTodayReports').textContent = '0';
+                document.getElementById('totalMonthlyRevenue').textContent = '¥0';
+                document.getElementById('totalWechatCount').textContent = '0';
+                document.getElementById('activeEmployees').textContent = '0';
+                return;
+            }
+
+            // 计算指标
+            const today = new Date().toISOString().split('T')[0];
+            const todayReports = reports.filter(r => r.report_date === today);
+            const totalTodayReports = todayReports.length;
+            const totalMonthlyRevenue = reports.reduce((sum, r) => sum + parseFloat(r.monthly_revenue || 0), 0);
+            const totalWechatCount = reports.reduce((sum, r) => sum + (r.daily_total_wechat_count || 0), 0);
+            const activeEmployees = [...new Set(reports.map(r => r.user_id))].length;
+
+            document.getElementById('totalTodayReports').textContent = totalTodayReports;
+            document.getElementById('totalMonthlyRevenue').textContent = '¥' + totalMonthlyRevenue.toFixed(2);
+            document.getElementById('totalWechatCount').textContent = totalWechatCount;
+            document.getElementById('activeEmployees').textContent = activeEmployees;
+
+            // 变化率（示例）
+            document.getElementById('reportChange').textContent = '+12%';
+            document.getElementById('revenueChange').textContent = '+8%';
+            document.getElementById('wechatChange').textContent = '+15%';
+        }
+
+        // 加载图表
+        async function loadCharts() {
+            const teamId = document.getElementById('teamSelect').value;
+            const dateFrom = document.getElementById('dateFrom').value;
+            const dateTo = document.getElementById('dateTo').value;
+
+            // 团队收入对比（示例）
+            const teamRevenueCtx = document.getElementById('teamRevenueChart').getContext('2d');
+            new Chart(teamRevenueCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['团队A', '团队B', '团队C', '团队D'],
+                    datasets: [{
+                        label: '本月收入（万元）',
+                        data: [45, 32, 28, 52],
+                        backgroundColor: ['#4f46e5', '#8b5cf6', '#a5b4fc', '#6366f1']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+
+            // 每日填报趋势（示例）
+            const dailyReportCtx = document.getElementById('dailyReportChart').getContext('2d');
+            new Chart(dailyReportCtx, {
+                type: 'line',
+                data: {
+                    labels: ['04/13', '04/14', '04/15', '04/16', '04/17', '04/18', '04/19'],
+                    datasets: [{
+                        label: '填报数量',
+                        data: [24, 26, 28, 30, 32, 30, 35],
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        // 加载最近填报记录
+        async function loadRecentReports() {
+            const teamId = document.getElementById('teamSelect').value;
+            const dateFrom = document.getElementById('dateFrom').value;
+            const dateTo = document.getElementById('dateTo').value;
+
+            let query = supabase
+                .from('daily_reports')
+                .select(`
+                    *,
+                    profiles!inner(full_name, team_id, teams(name))
+                `)
+                .order('submitted_at', { ascending: false })
+                .limit(10);
+
+            if (teamId !== 'all') {
+                query = query.eq('profiles.team_id', teamId);
+            }
+            if (dateFrom && dateTo) {
+                query = query.gte('report_date', dateFrom).lte('report_date', dateTo);
+            }
+
+            const { data: reports } = await query;
+            const tableBody = document.getElementById('recentReportsTable');
+            tableBody.innerHTML = '';
+
+            if (!reports || reports.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-gray-500">暂无填报记录</td></tr>';
+                return;
+            }
+
+            reports.forEach(r => {
+                const row = document.createElement('tr');
+                row.className = 'border-b hover:bg-gray-50';
+                row.innerHTML = `
+                    <td class="py-3 px-4">${r.profiles.full_name || '未知'}</td>
+                    <td class="py-3 px-4">${r.profiles.teams?.name || '未分配'}</td>
+                    <td class="py-3 px-4">${r.period === 'morning' ? '上午' : '下午'}</td>
+                    <td class="py-3 px-4">${r.xianyu_consultation_count}</td>
+                    <td class="py-3 px-4">${r.daily_total_wechat_count}</td>
+                    <td class="py-3 px-4">¥${parseFloat(r.daily_revenue || 0).toFixed(2)}</td>
+                    <td class="py-3 px-4">${new Date(r.submitted_at).toLocaleString('zh-CN')}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        // 退出登录
+        document.getElementById('logoutBtn').addEventListener('click', async () => {
+            await supabase.auth.signOut();
+            window.location.href = 'index.html';
+        });
+    </script>
+</body>
+</html>
